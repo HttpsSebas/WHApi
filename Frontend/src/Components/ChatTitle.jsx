@@ -7,12 +7,15 @@ export default function ChatTitle({ chatData, presenceData }) {
   const { user } = useContext(AuthContext);
 
   const otherUser = chatData?.participants?.find(
-    (p) => p.user.id !== user.id,
+    (p) => p.userId !== user.id,
   )?.user;
 
-  const lastSeen = formatDateToString(presenceData?.[otherUser?.id]?.lastSeenAt);
+  const presence = Array.isArray(presenceData)
+    ? presenceData.find((p) => String(p.userId) === String(otherUser?.id))
+    : null;
 
-  const isOnline = presenceData?.[otherUser?.id]?.isOnline;
+  const lastSeen = formatDateToString(presence?.lastSeenAt);
+  const isOnline = presence?.isOnline;
 
   return (
     <div className="chat-title">

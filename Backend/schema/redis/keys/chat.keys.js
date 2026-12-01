@@ -1,20 +1,21 @@
 import redisClient from "../redis-client.js";
-import { getUserPresences } from "./user.keys.js";
-
 const USER_KEY = "user:";
 
 export async function cacheChat(chatId, data) {
+  console.log("cacheChat", chatId, data);
   const key = `chat:${String(chatId)}`;
 
   return await redisClient.hSet(key, data);
 }
 
 export async function cacheUserChat(userId, chatId, data) {
+  console.log("cacheUserChat", userId, chatId, data);
   const key = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
   return await redisClient.hSet(key, data);
 }
 
 export async function addChatToUser(userId, chatId, score) {
+  console.log("addChatToUser", userId, chatId, score);
   const chatKey = `${USER_KEY}${String(userId)}:chats`;
   return await redisClient.zAdd(chatKey, {
     score,
@@ -64,7 +65,7 @@ export async function deleteChatsCache(chatIds) {
 }
 
 export async function deleteUserChat(userIds, chatId) {
-  await Promise.all([
+  await Promise.all(
     userIds.map(async (id) => {
       const userId = typeof id === "object" && id !== null ? id.userId : id;
       const userChatKey = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
@@ -75,7 +76,7 @@ export async function deleteUserChat(userIds, chatId) {
         redisClient.zRem(chatsKey, String(chatId)),
       ]);
     }),
-  ]);
+  );
 }
 
 export async function deleteUserChats(userId) {
@@ -95,48 +96,54 @@ export async function deleteUserChats(userId) {
 }
 
 export async function createChatCache(chat, participants) {
-  const lastMessageAt = chat.lastMessage?.createdAt ?? chat.createdAt;
+  try {
+    console.log("createChatCache", chat, participants);
+    const lastMessageAt = chat.lastMessage?.createdAt ?? chat.createdAt;
 
-  if (!lastMessageAt) {
-    throw new Error(`Chat ${chat.id} has no valid lastMessageAt`);
-  }
+    if (!lastMessageAt) {
+      throw new Error(`Chat ${chat.id} has no valid lastMessageAt`);
+    }
 
-  const score = new Date(lastMessageAt).getTime();
+    const score = new Date(lastMessageAt).getTime();
 
-  if (Number.isNaN(score)) {
-    throw new Error(
-      `Invalid lastMessageAt for chat ${chat.id}: ${lastMessageAt}`,
+    if (Number.isNaN(score)) {
+      throw new Error(
+        `Invalid lastMessageAt for chat ${chat.id}: ${lastMessageAt}`,
+      );
+    }
+
+    await cacheChat(chat.id, {
+      id: chat.id,
+      type: chat.type,
+      name: chat.name ?? "",
+      description: chat.description ?? "",
+      createdAt: new Date(chat.createdAt).toISOString(),
+      lastMessage: chat.lastMessage?.content ?? "",
+      lastMessageId: chat.lastMessage?.id ? chat.lastMessage.id : "",
+      lastMessageAt: new Date(lastMessageAt).toISOString(),
+    });
+
+    await createChatParticipantsCache(chat.id, participants);
+
+    await Promise.all(
+      participants.map(async (participant) => {
+        await cacheUserChat(participant.userId, chat.id, {
+          unreadCount: participant.unreadCount,
+        });
+
+        await addChatToUser(participant.userId, chat.id, score);
+      }),
     );
+  } catch (e) {
+    console.log(e);
   }
-
-  await cacheChat(chat.id, {
-    id: chat.id,
-    type: chat.type,
-    name: chat.name ?? "",
-    description: chat.description ?? "",
-    createdAt: new Date(chat.createdAt).toISOString(),
-    lastMessage: chat.lastMessage?.content ?? "",
-    lastMessageId: chat.lastMessage?.id ? chat.lastMessage.id : "",
-    lastMessageAt: new Date(lastMessageAt).toISOString(),
-  });
-
-  await createChatParticipantsCache(chat.id, participants);
-
-  await Promise.all(
-    participants.map(async (participant) => {
-      await cacheUserChat(participant.userId, chat.id, {
-        unreadCount: participant.unreadCount,
-      });
-
-      await addChatToUser(participant.userId, chat.id, score);
-    }),
-  );
 }
 
 export async function createChatParticipantsCache(chatId, participants) {
+  console.log("createChatParticipants");
   const key = `chat:${String(chatId)}:participants`;
 
-  if (!participants || participants.length === 0) {
+  if (!participants?.length) {
     console.log("no participants");
     return;
   }
@@ -144,6 +151,7 @@ export async function createChatParticipantsCache(chatId, participants) {
   const fields = {};
 
   for (const participant of participants) {
+    console.log("createChatParticipants", participant);
     fields[String(participant.userId)] = JSON.stringify(participant);
   }
 
@@ -174,18 +182,11 @@ export async function getChatParticipantsCache(chatId) {
   const key = `chat:${String(chatId)}:participants`;
   const data = await redisClient.hGetAll(key);
 
-  const participants = Object.entries(data).map(([id, participant]) => ({
-    ...JSON.parse(participant),
-  }));
+  return Object.entries(data).map(([id, participant]) => {
+    const parsed = JSON.parse(participant);
 
-  const userIds = participants.map((participant) => participant.userId);
-
-  const presences = await getUserPresences(userIds);
-
-  return Object.entries(data).map(([id, participant]) => ({
-    ...JSON.parse(participant),
-    ...presences[JSON.parse(participant).userId],
-  }));
+    return parsed;
+  });
 }
 
 export async function editChatParticipant(chatId, participantId, data) {

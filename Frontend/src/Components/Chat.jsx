@@ -60,26 +60,24 @@ export default function Chat() {
     }
 
     const handleUserOffline = ({ userId, lastSeenAt }) => {
-      setPresences((prev) => ({
-        ...prev,
-        [userId]: {
-          isOnline: false,
-          lastSeenAt,
-        },
-      }));
+      setPresences((prev) =>
+        prev.map((p) =>
+          String(p.userId) === String(userId)
+            ? { ...p, isOnline: false, lastSeenAt }
+            : p,
+        ),
+      );
     };
 
     const handleUserOnline = ({ userId }) => {
-      setPresences((prev) => {
-        const newPresences = {
-          ...prev,
-          [userId]: {
-            isOnline: true,
-            lastSeenAt: null,
-          },
-        };
-        return newPresences;
-      });
+      if (presences.length === 0 || !presences) return;
+      setPresences((prev) =>
+        prev.map((p) =>
+          String(p.userId) === String(userId)
+            ? { ...p, isOnline: true, lastSeenAt: null }
+            : p,
+        ),
+      );
     };
 
     const handleNewMessage = (data) => {
@@ -212,6 +210,7 @@ export default function Chat() {
       setChatData(chatDataFetched?.data || {});
       setMessages(messageData?.data || []);
       setPresences(chatDataFetched?.data?.presences || {});
+      console.log(chatDataFetched?.data?.presences);
       const participants = chatDataFetched?.data?.participants ?? [];
 
       setIsMember(

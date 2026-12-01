@@ -1,4 +1,5 @@
 import "dotenv/config";
+import "./sockets/events/cache.subscriber.js"
 import app from "./main.js";
 import { createServer } from "http";
 import registerSockets from "./sockets/socket.js";

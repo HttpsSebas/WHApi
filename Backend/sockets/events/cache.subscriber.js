@@ -1,5 +1,7 @@
 import { deleteUserChats } from "../../schema/redis/keys/chat.keys.js";
 import {
+  cacheContact,
+  deleteContactFromCache,
   deleteContactsCacheForUsers,
   updateContactInCache,
 } from "../../schema/redis/keys/contact.keys.js";
@@ -14,17 +16,16 @@ import {
   addChatToUser,
   deleteUserChat,
   deleteChatParticipantsCache,
-} from "../schema/redis/keys/chat.keys.js";
+} from "../../schema/redis/keys/chat.keys.js";
 
 import {
   deleteMessageCache,
   createMessageCache,
   createMessagesCache,
-  editMessageCache,
-} from "../schema/redis/keys/message.keys.js";
+  deleteMessagesCache,
+} from "../../schema/redis/keys/message.keys.js";
 
 import { on } from "./eventBus.js";
-
 /* ------------------------------------------------------------------ */
 /* CHAT                                                               */
 /* ------------------------------------------------------------------ */
@@ -106,12 +107,13 @@ on("chat.unreadCount.updated", async ({ chatId, userId, unreadCount }) => {
 
 on("chat.unreadCounts.synced", async ({ chatId, participants }) => {
   await Promise.all(
-    participants.map((participant) =>
-      emit("chat.unreadCount.updated", {
-        chatId,
-        userId: participant.userId,
-        unreadCount: participant.unreadCount,
-      }),
+    participants.map(
+      async (p) =>
+        await setUnreadCountInCache({
+          chatId,
+          userId: p.userId,
+          unreadCount: p.unreadCount,
+        }),
     ),
   );
 });
@@ -137,25 +139,8 @@ on("message.deleted", async ({ chatId, data }) => {
   });
 });
 
-on(
-  "message.globalStatus.updated",
-  async ({ chatId, messageId, globalStatus }) => {
-    await editMessageCache(chatId, messageId, {
-      globalStatus,
-    });
-  },
-);
-
-on("messages.globalStatus.updated", async ({ messages }) => {
-  await Promise.all(
-    messages.map((message) =>
-      emit("message.globalStatus.updated", {
-        chatId: message.chatId,
-        messageId: message.id,
-        globalStatus: message.globalStatus,
-      }),
-    ),
-  );
+on("messages.globalStatus.updated", async ({ chatId }) => {
+  await deleteMessagesCache(chatId)
 });
 
 /* ------------------------------------------------------------------ */

@@ -1,10 +1,6 @@
 import bcrypt from "bcrypt";
 import { User } from "../models/user.model.js";
 
-import {
-  cacheUserPresence,
-  getUserPresences,
-} from "../schema/redis/keys/user.keys.js";
 import { emit } from "../sockets/events/eventBus.js";
 
 export default async function createUser({ user }) {
@@ -51,31 +47,17 @@ export async function findUserById({ tx, userId }) {
 
 export async function getPresences({ userIds }) {
   try {
-    const userPresenceCache = await getUserPresences(userIds);
-
-    if (userPresenceCache && Object.keys(userPresenceCache).length > 0) {
-      return userPresenceCache;
-    }
-
     const users = await findManyUsersById({ userIds });
 
     if (!users || users.length === 0) {
       return null;
     }
 
-    await Promise.all(
-      users.map(async (user) => {
-        await cacheUserPresence({
-          userId: user.id,
-          data: {
-            isOnline: String(user.isOnline),
-            lastSeenAt: user.lastSeenAt?.toISOString() || null,
-          },
-        });
-      }),
-    );
-
-    return await getUserPresences(userIds);
+    return users.map((user) => ({
+      userId: user.id,
+      isOnline: user.isOnline,
+      lastSeenAt: user.lastSeenAt,
+    }));
   } catch (e) {
     console.log(e);
     return null;
@@ -132,26 +114,6 @@ export async function updateUser({ userId, user }) {
       return { updatedUser, contactOf };
     });
 
-    if (user.isOnline !== undefined || user.lastSeenAt !== undefined) {
-      const presenceData = {};
-
-      if (user.isOnline !== undefined) {
-        presenceData.isOnline = String(user.isOnline);
-      }
-
-      if (user.lastSeenAt !== undefined) {
-        presenceData.lastSeenAt =
-          user.lastSeenAt instanceof Date
-            ? user.lastSeenAt.toISOString()
-            : user.lastSeenAt;
-      }
-
-      await cacheUserPresence({
-        userId: userId,
-        data: presenceData,
-      });
-    }
-
     await emit("user.updated", {
       userIds: result.contactOf.map((user) => user.id),
     });
@@ -160,6 +122,26 @@ export async function updateUser({ userId, user }) {
       message: "User updated successfully",
       data: result.updatedUser,
     };
+  } catch (e) {
+    console.log(e);
+    if (e.code === "P2025") {
+      throw new Error("User not found");
+    }
+    throw e;
+  }
+}
+
+export async function updateUserStatus({ userId, status, lastSeenAt }) {
+  try {
+    await User.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        isOnline: status,
+        lastSeenAt,
+      },
+    });
   } catch (e) {
     console.log(e);
     if (e.code === "P2025") {

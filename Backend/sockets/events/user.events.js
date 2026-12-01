@@ -2,6 +2,7 @@ import {
   blockUserService,
   unblockUserService,
   updateUser,
+  updateUserStatus,
 } from "../../services/user.service.js";
 import { findPrivateChat } from "../../services/chat.service.js";
 
@@ -94,32 +95,30 @@ export function disconnectUserEvent(socket, io) {
     const { id } = socket.data.user;
 
     // Get all sockets in user room
-    const sockets = await io.in(`user:${id}`).fetchSockets();
-
+    
     // Clear socket user
     socket.data.user = null;
-
+    
     // If there's only one socket in user room, user is offline
-    if (sockets.length < 1) {
-      await updateUser({
-        userId: id,
-        user: { isOnline: false, lastSeenAt: new Date() },
-      });
-      const chats = await getChatIds({ userId: id });
-      for (const chat of chats) {
-        io.to(`chat:${chat.chatId}`).emit("user:offline", {
+    setTimeout(async () => {
+      console.log("desconectado")
+      const sockets = await io.in(`user:${id}`).fetchSockets();
+      if (sockets.length < 1) {
+        await updateUserStatus({
           userId: id,
+          status: false,
           lastSeenAt: new Date(),
         });
+        const chats = await getChatIds({ userId: id });
+        for (const chat of chats) {
+          io.to(`chat:${chat.chatId}`).emit("user:offline", {
+            userId: id,
+            lastSeenAt: new Date(),
+          });
+        }
+        io.emit("user:offline", { userId: id, lastSeenAt: new Date() });
       }
-      io.emit("user:offline", { userId: id, lastSeenAt: new Date() });
-
-      socket.leave(`user:${id}`);
-
-      for (const chat of chats) {
-        socket.leave(`chat:${chat.chatId}`);
-      }
-    }
+    }, 3000);
   });
 }
 
@@ -132,12 +131,14 @@ export async function connectUserEvent(socket, io) {
   const chats = await getChatIds({ userId: id });
 
   for (const chat of chats) {
-    socket.join(`chat:${chat.chatId}`);
+    socket.join(`chat:${chat.id}`);
   }
 
   for (const chat of chats) {
-    io.to(`chat:${chat.chatId}`).emit("user:online", { userId: id });
+    io.to(`chat:${chat.id}`).emit("user:online", { userId: id });
   }
+
+  await updateUserStatus({ userId: id, status: true });
 
   io.emit("user:online", { userId: id });
 }

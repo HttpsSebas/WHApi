@@ -158,7 +158,9 @@ export async function createMessage({
       await updateChat({
         tx,
         chatId,
-        lastMessageId,
+        data: {
+          lastMessageId,
+        },
       });
 
       // Return data
@@ -185,9 +187,9 @@ export async function createMessage({
       chatId,
     });
 
-    // Actualizar TODOS los mensajes en caché desde lastReadMessageId hasta messageId
+    // Invalidate messages cache for the chat to ensure consistency
     await emit("messages.globalStatus.updated", {
-      messages: payload.updatedMessages,
+      chatId,
     });
 
     return payload;
@@ -434,18 +436,17 @@ export async function updateGlobalMessageStatus({
 export async function markMessageAsRead({ userId, messageId, chatId }) {
   try {
     const result = await Message.transaction(async (tx) => {
-      const lastReadMessageId = await ChatParticipant.findFirst({
+      const chatParticipant = await ChatParticipant.findFirst({
         tx,
         userId,
         chatId,
       });
 
-      if (!lastReadMessageId) {
+      if (!chatParticipant) {
         throw new Error("Chat participant not found");
       }
 
-      const previousReadMessageId = lastReadMessageId.lastReadMessageId;
-
+      const previousReadMessageId = chatParticipant.lastReadMessageId;
       // Mark messages as read until messageId for user
       const readMessagesCount = await readUntilMessage({
         tx,
@@ -496,9 +497,9 @@ export async function markMessageAsRead({ userId, messageId, chatId }) {
 
     await syncUnreadCountsInCache({ chatId });
 
-    // Update message cache
+    // Invalidate messages cache for the chat to ensure consistency
     await emit("messages.globalStatus.updated", {
-      messages: result.updatedMessages,
+      chatId,
     });
 
     return result;
@@ -647,7 +648,7 @@ export async function markMessagesAsDelivered({ userId }) {
       new Map(updatedMessages.map((message) => [message.id, message])).values(),
     );
 
-    await emit("messages.globalStatus.updated", { messages: uniqueMessages });
+    await emit("messages.globalStatus.updated", { chatId });
 
     return uniqueMessages;
   } catch (e) {

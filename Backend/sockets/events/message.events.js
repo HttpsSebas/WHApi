@@ -5,15 +5,14 @@ import {
   markMessagesAsDelivered,
   deleteMessage,
 } from "../../services/message.service.js";
-import {
-  getChatParticipants,
-} from "../../services/chat.service.js";
+import { getChatParticipants } from "../../services/chat.service.js";
 import { validateIsSocketInChat } from "../../middlewares/socket/chat.middleware.js";
 import { areUsersNotBlocked } from "../../middlewares/socket/user.middleware.js";
 
 export function newMessageEvent(socket, io) {
   socket.on("message:new", async (data, callback) => {
     try {
+      console.log(data)
       await messageSchema.parseAsync({
         message: data.message,
         chatId: data.chat.id,
@@ -41,6 +40,8 @@ export function newMessageEvent(socket, io) {
         });
       }
 
+      console.log(participants);
+
       const onlineParticipants = participants
         .filter(
           (p) =>
@@ -48,6 +49,8 @@ export function newMessageEvent(socket, io) {
             Number(p.userId) !== Number(socket.data.user.id),
         )
         .map((p) => p.userId);
+
+      console.log(onlineParticipants);
 
       const result = await createMessage({
         userId: socket.data.user.id,
@@ -154,7 +157,6 @@ export function messageSyncEvent(socket, io) {
 export function deleteMessageEvent(socket, io) {
   socket.on("message:delete", async (data) => {
     try {
-      console.log("message:delete");
       // Validate if sender is in chat
       await validateIsSocketInChat({
         userId: socket.data.user.id,

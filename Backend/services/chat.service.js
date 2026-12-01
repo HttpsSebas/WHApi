@@ -63,8 +63,7 @@ export async function getChatsFromDatabase({ userId, chatIds }) {
 
 export async function getChats({ userId }) {
   const userChatsDB = await getChatIds({ userId });
-  const dbChatIds = userChatsDB
-  .map((chat) => String(chat.id));
+  const dbChatIds = userChatsDB.map((chat) => String(chat.id));
 
   if (dbChatIds.length === 0) return [];
 
@@ -120,6 +119,7 @@ export async function getChat({ chatId, userId }) {
     }
 
     const result = await getChatFromDB({ chatId, userId });
+
 
     if (result) {
       await emit("chat.created", {
@@ -241,11 +241,7 @@ export async function syncUnreadCountsInCache({ chatId }) {
   return participants;
 }
 
-export async function hasAlreadyPrivateChat({
-  tx,
-  userId,
-  otherUserId,
-}) {
+export async function hasAlreadyPrivateChat({ tx, userId, otherUserId }) {
   return await Chat.findPrivateChat({ tx, userId, otherUserId });
 }
 
@@ -308,7 +304,7 @@ export async function createChats({ userId, chat, participants }) {
     await ChatParticipant.createMany({ tx, data: participantData });
 
     // Get chat data
-    const chatData = await getChatById({ chatId: createdChat.id, userId });
+    const chatData = await getChatById({ tx, chatId: createdChat.id, userId });
 
     return chatData;
   });
@@ -346,7 +342,7 @@ export async function joinGroupChat({ userId, chatId, newMemberIds }) {
     data,
   });
 
-  const participants = await getChatParticipants({ chatId });
+  const participants = await getChatParticipantsFromDB({ chatId });
 
   return participants;
 }
@@ -370,16 +366,10 @@ export async function getChatParticipantsFromDB({ tx, chatId }) {
 
 export async function getChatParticipants({ chatId }) {
   const participantsFromCache = await getChatParticipantsCache(chatId);
+  console.log("participantsFromCache", participantsFromCache);
 
   if (participantsFromCache && participantsFromCache.length > 0) {
-    const presences = await getPresences({
-      userIds: participantsFromCache.map((p) => p.userId),
-    });
-
-    return participantsFromCache.map((participant) => ({
-      ...participant,
-      ...presences[participant.userId],
-    }));
+    return participantsFromCache;
   }
 
   const participants = await getChatParticipantsFromDB({ chatId });
@@ -461,14 +451,17 @@ export async function leaveChatGroupService({ userId, chatId, userName }) {
   await emit("chat.participant.removed", {
     chatId,
     userId,
-  })
+  });
 
   return payload;
 }
 
 export async function addUserToGroupService({ userIds, chatId, memberId }) {
   try {
-    const { type, lastMessage } = await getChatById({ chatId, userId: memberId });
+    const { type, lastMessage } = await getChatById({
+      chatId,
+      userId: memberId,
+    });
 
     if (!type) {
       const error = new Error("Chat not found");
