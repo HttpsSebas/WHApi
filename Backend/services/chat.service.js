@@ -366,7 +366,6 @@ export async function getChatParticipantsFromDB({ tx, chatId }) {
 
 export async function getChatParticipants({ chatId }) {
   const participantsFromCache = await getChatParticipantsCache(chatId);
-  console.log("participantsFromCache", participantsFromCache);
 
   if (participantsFromCache && participantsFromCache.length > 0) {
     return participantsFromCache;

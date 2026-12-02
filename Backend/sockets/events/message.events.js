@@ -12,10 +12,9 @@ import { areUsersNotBlocked } from "../../middlewares/socket/user.middleware.js"
 export function newMessageEvent(socket, io) {
   socket.on("message:new", async (data, callback) => {
     try {
-      console.log(data)
       await messageSchema.parseAsync({
         message: data.message,
-        chatId: data.chat.id,
+        chatId: Number(data.chat.id),
         senderId: socket.data.user.id,
       });
 
@@ -40,8 +39,6 @@ export function newMessageEvent(socket, io) {
         });
       }
 
-      console.log(participants);
-
       const onlineParticipants = participants
         .filter(
           (p) =>
@@ -49,8 +46,6 @@ export function newMessageEvent(socket, io) {
             Number(p.userId) !== Number(socket.data.user.id),
         )
         .map((p) => p.userId);
-
-      console.log(onlineParticipants);
 
       const result = await createMessage({
         userId: socket.data.user.id,

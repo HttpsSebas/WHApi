@@ -60,24 +60,29 @@ export default function Chat() {
     }
 
     const handleUserOffline = ({ userId, lastSeenAt }) => {
-      setPresences((prev) =>
-        prev.map((p) =>
+      setPresences((prev) => {
+        if (!Array.isArray(prev)) return prev;
+
+        return prev.map((p) =>
           String(p.userId) === String(userId)
             ? { ...p, isOnline: false, lastSeenAt }
             : p,
-        ),
-      );
+        );
+      });
     };
 
     const handleUserOnline = ({ userId }) => {
-      if (presences.length === 0 || !presences) return;
-      setPresences((prev) =>
-        prev.map((p) =>
+      setPresences((prev) => {
+        if (!Array.isArray(prev)) {
+          return prev;
+        }
+
+        return prev.map((p) =>
           String(p.userId) === String(userId)
             ? { ...p, isOnline: true, lastSeenAt: null }
             : p,
-        ),
-      );
+        );
+      });
     };
 
     const handleNewMessage = (data) => {

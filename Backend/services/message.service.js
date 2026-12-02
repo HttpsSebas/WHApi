@@ -1,9 +1,7 @@
 import { ChatParticipant } from "../models/chatParticipant.model.js";
 import { Message } from "../models/message.model.js";
 import { MessageStatus } from "../models/messageStatus.model.js";
-import {
-  getMessagesCache,
-} from "../schema/redis/keys/message.keys.js";
+import { getMessagesCache } from "../schema/redis/keys/message.keys.js";
 import { emit } from "../sockets/events/eventBus.js";
 import {
   getChatById,
@@ -52,11 +50,7 @@ export async function getMessageById({ tx, messageId }) {
   return await Message.findUnique({ tx, messageId });
 }
 
-export async function getUsersUnreadCountByChatId({
-  tx,
-  chatId,
-  userIds,
-}) {
+export async function getUsersUnreadCountByChatId({ tx, chatId, userIds }) {
   const unreadCounts = await MessageStatus.unreadCounts({
     tx,
     chatId,
@@ -141,7 +135,7 @@ export async function createMessage({
       });
 
       // Mark message as delivered & get global message status
-      const { globalStatus: globalMessageStatus, updatedMessages } =
+      const { globalStatus: globalMessageStatus, messages: deliveredMessages } =
         await markMessageAsDelivered({
           tx,
           messageId: createdMessage.id,
@@ -174,7 +168,7 @@ export async function createMessage({
         message: "Message sent successfully",
         participantIds,
         unreadCounts,
-        updatedMessages,
+        deliveredMessages,
       };
     });
 
@@ -326,6 +320,16 @@ export async function readUntilMessage({
   chatId,
 }) {
   try {
+    const lastRead = Number(lastReadMessageId ?? 0);
+    const target = Number(messageId);
+
+    console.log("readUntilMessage", {
+      userId,
+      chatId,
+      lastRead,
+      target,
+    });
+
     const readMessages = await MessageStatus.updateMany({
       tx,
       where: {
@@ -333,8 +337,8 @@ export async function readUntilMessage({
         message: {
           chatId,
           id: {
-            gt: lastReadMessageId ?? 0,
-            lte: messageId,
+            gt: lastRead,
+            lte: target,
           },
           senderId: {
             not: userId,
@@ -380,7 +384,6 @@ export async function readUntilMessage({
       readCount: readMessages.count,
     };
   } catch (e) {
-    console.log("[readUntilMessage]", e);
     throw e;
   }
 }
@@ -388,7 +391,7 @@ export async function readUntilMessage({
 export async function deliverMessage({ tx, userIds, messageId }) {
   if (!messageId) return;
 
-  const deliverMessage = await MessageStatus.updateMany({
+  const result = await MessageStatus.updateMany({
     tx,
     where: {
       messageId,
@@ -402,7 +405,7 @@ export async function deliverMessage({ tx, userIds, messageId }) {
     },
   });
 
-  return deliverMessage;
+  return result;
 }
 
 export async function getGlobalMessageStatus({ tx, messageId }) {
@@ -487,7 +490,7 @@ export async function markMessageAsRead({ userId, messageId, chatId }) {
       });
 
       return {
-        globalStatus: globalStatus.globalStatus,
+        globalStatus,
         unreadCount: updatedParticipant.unreadCount,
         previousReadMessageId,
         lastReadMessageId: updatedParticipant.lastReadMessageId,
@@ -502,6 +505,7 @@ export async function markMessageAsRead({ userId, messageId, chatId }) {
       chatId,
     });
 
+    console.log("RESULT MARKMESSAGEASREAD", result);
     return result;
   } catch (e) {
     console.error("[markMessageAsRead] error:", e);
@@ -509,11 +513,7 @@ export async function markMessageAsRead({ userId, messageId, chatId }) {
   }
 }
 
-export async function markMessageAsDelivered({
-  tx,
-  messageId,
-  userIds,
-}) {
+export async function markMessageAsDelivered({ tx, messageId, userIds }) {
   // Mark message as delivered for each user
   await deliverMessage({
     tx,
@@ -536,28 +536,36 @@ export async function refreshGlobalMessageStatus({
   lastReadMessageId = null,
 }) {
   try {
+    const targetId = Number(messageId);
+    const lastRead =
+      lastReadMessageId !== null && lastReadMessageId !== undefined
+        ? Number(lastReadMessageId)
+        : null;
+
     const message = await getMessageById({ tx, messageId });
 
     if (!message) {
       throw new Error("Message not found");
     }
 
-    const { chatId } = message;
+    const chatId = message.chatId;
 
     const where = {
       chatId,
-      id: lastReadMessageId
-        ? {
-            gt: lastReadMessageId,
-            lte: messageId,
-          }
-        : {
-            equals: messageId,
-          },
+      id:
+        lastRead !== null
+          ? {
+              gt: lastRead,
+              lte: targetId,
+            }
+          : {
+              equals: targetId,
+            },
     };
 
     // Get messages between lastReadMessageId & messageId
-    const messagesToUpdate = await Message.findMany({
+    const messages = await Message.findMany({
+      tx,
       where,
       select: {
         id: true,
@@ -568,11 +576,15 @@ export async function refreshGlobalMessageStatus({
       },
     });
 
-    const updatedMessages = [];
+    const idsByStatus = {
+      SENT: [],
+      DELIVERED: [],
+      READ: [],
+    };
 
     // Calculate and update globalStatus for each message
-    for (const msg of messagesToUpdate) {
-      const statuses = msg.statuses.map((status) => status.status);
+    for (const msg of messages) {
+      const statuses = msg.statuses.map((s) => s.status);
 
       let globalStatus = "SENT";
       if (statuses.length > 0 && statuses.every((s) => s === "READ")) {
@@ -581,20 +593,39 @@ export async function refreshGlobalMessageStatus({
         globalStatus = "DELIVERED";
       }
 
-      const updatedMessage = await Message.update({
+      idsByStatus[globalStatus].push(msg.id);
+    }
+
+    const updatedMessages = [];
+
+    for (const [globalStatus, ids] of Object.entries(idsByStatus)) {
+      if (ids.length === 0) continue;
+
+      await Message.updateMany({
         tx,
-        messageId: msg.id ,
+        where: {
+          chatId,
+          id: { in: ids },
+        },
         data: {
           globalStatus,
         },
       });
 
-      updatedMessages.push(updatedMessage);
+      for (const id of ids) {
+        updatedMessages.push({
+          id,
+          chatId,
+          globalStatus,
+        });
+      }
     }
 
     const targetMessage = updatedMessages.find(
-      (message) => message.id === messageId,
+      (msg) => Number(msg.id) === targetId,
     );
+
+    console.log("refreshGlobalMessageStatus", targetMessage);
 
     return {
       globalStatus: targetMessage?.globalStatus ?? "SENT",
@@ -648,7 +679,9 @@ export async function markMessagesAsDelivered({ userId }) {
       new Map(updatedMessages.map((message) => [message.id, message])).values(),
     );
 
-    await emit("messages.globalStatus.updated", { chatId });
+    await emit("messages.globalStatus.updated", {
+      chatId: uniqueMessages[0]?.chatId,
+    });
 
     return uniqueMessages;
   } catch (e) {

@@ -2,20 +2,17 @@ import redisClient from "../redis-client.js";
 const USER_KEY = "user:";
 
 export async function cacheChat(chatId, data) {
-  console.log("cacheChat", chatId, data);
   const key = `chat:${String(chatId)}`;
 
   return await redisClient.hSet(key, data);
 }
 
 export async function cacheUserChat(userId, chatId, data) {
-  console.log("cacheUserChat", userId, chatId, data);
   const key = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
   return await redisClient.hSet(key, data);
 }
 
 export async function addChatToUser(userId, chatId, score) {
-  console.log("addChatToUser", userId, chatId, score);
   const chatKey = `${USER_KEY}${String(userId)}:chats`;
   return await redisClient.zAdd(chatKey, {
     score,
@@ -97,7 +94,6 @@ export async function deleteUserChats(userId) {
 
 export async function createChatCache(chat, participants) {
   try {
-    console.log("createChatCache", chat, participants);
     const lastMessageAt = chat.lastMessage?.createdAt ?? chat.createdAt;
 
     if (!lastMessageAt) {
@@ -140,18 +136,15 @@ export async function createChatCache(chat, participants) {
 }
 
 export async function createChatParticipantsCache(chatId, participants) {
-  console.log("createChatParticipants");
   const key = `chat:${String(chatId)}:participants`;
 
   if (!participants?.length) {
-    console.log("no participants");
     return;
   }
 
   const fields = {};
 
   for (const participant of participants) {
-    console.log("createChatParticipants", participant);
     fields[String(participant.userId)] = JSON.stringify(participant);
   }
 
@@ -250,7 +243,6 @@ export async function getCachedChats(userId, chatIds) {
 
 export async function setUnreadCountInCache({ chatId, userId, unreadCount }) {
   const userChatKey = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
-  console.log("setUnreadCountInCache", userChatKey, unreadCount);
   return await redisClient.hSet(userChatKey, {
     unreadCount: String(unreadCount ?? 0),
   });
