@@ -38,8 +38,6 @@ export class ChatParticipant extends BaseModel {
         user: {
           omit: {
             password: true,
-            isOnline: true,
-            lastSeenAt: true,
           },
         },
       },

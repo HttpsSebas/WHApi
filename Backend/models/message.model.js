@@ -14,7 +14,13 @@ export class Message extends BaseModel {
     });
   }
 
-  static async findMany({ tx, where, select, include, orderBy = { createdAt: "asc" } }) {
+  static async findMany({
+    tx,
+    where,
+    select,
+    include,
+    orderBy = { createdAt: "asc" },
+  }) {
     return await Message.client(tx).message.findMany({
       where,
       ...(select && { select }),
@@ -48,7 +54,13 @@ export class Message extends BaseModel {
         id: messageId,
       },
       data,
-      
+    });
+  }
+
+  static async updateMany({ tx, where, data }) {
+    return await Message.client(tx).message.updateMany({
+      where,
+      data,
     });
   }
 

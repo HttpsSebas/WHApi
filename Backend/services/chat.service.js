@@ -9,6 +9,7 @@ import { applyContactAliases } from "./contact.service.js";
 import { getChatSelect } from "./selects/chat.select.js";
 import { emit } from "../sockets/events/eventBus.js";
 import {
+  deleteChatParticipantsCache,
   getCachedChat,
   getCachedChats,
   getChatParticipantsCache,
@@ -366,6 +367,7 @@ export async function getChatParticipantsFromDB({ tx, chatId }) {
 
 export async function getChatParticipants({ chatId }) {
   const participantsFromCache = await getChatParticipantsCache(chatId);
+  await deleteChatParticipantsCache(chatId);
 
   if (participantsFromCache && participantsFromCache.length > 0) {
     return participantsFromCache;

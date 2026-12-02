@@ -5,7 +5,7 @@ import {
   markMessagesAsDelivered,
   deleteMessage,
 } from "../../services/message.service.js";
-import { getChatParticipants } from "../../services/chat.service.js";
+import { getChatParticipantsFromDB } from "../../services/chat.service.js";
 import { validateIsSocketInChat } from "../../middlewares/socket/chat.middleware.js";
 import { areUsersNotBlocked } from "../../middlewares/socket/user.middleware.js";
 
@@ -24,8 +24,8 @@ export function newMessageEvent(socket, io) {
           userId: socket.data.user.id,
           chatId: data.chat.id,
         }),
-        getChatParticipants({
-          chatId: data.chat.id,
+        getChatParticipantsFromDB({
+          chatId: Number(data.chat.id),
         }),
       ]);
 
@@ -42,7 +42,7 @@ export function newMessageEvent(socket, io) {
       const onlineParticipants = participants
         .filter(
           (p) =>
-            p.isOnline === true &&
+            p.user.isOnline === true &&
             Number(p.userId) !== Number(socket.data.user.id),
         )
         .map((p) => p.userId);

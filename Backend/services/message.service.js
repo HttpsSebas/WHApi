@@ -504,8 +504,6 @@ export async function markMessageAsRead({ userId, messageId, chatId }) {
     await emit("messages.globalStatus.updated", {
       chatId,
     });
-
-    console.log("RESULT MARKMESSAGEASREAD", result);
     return result;
   } catch (e) {
     console.error("[markMessageAsRead] error:", e);
@@ -624,8 +622,6 @@ export async function refreshGlobalMessageStatus({
     const targetMessage = updatedMessages.find(
       (msg) => Number(msg.id) === targetId,
     );
-
-    console.log("refreshGlobalMessageStatus", targetMessage);
 
     return {
       globalStatus: targetMessage?.globalStatus ?? "SENT",
