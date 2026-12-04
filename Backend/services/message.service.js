@@ -323,13 +323,6 @@ export async function readUntilMessage({
     const lastRead = Number(lastReadMessageId ?? 0);
     const target = Number(messageId);
 
-    console.log("readUntilMessage", {
-      userId,
-      chatId,
-      lastRead,
-      target,
-    });
-
     const readMessages = await MessageStatus.updateMany({
       tx,
       where: {

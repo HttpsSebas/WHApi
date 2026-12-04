@@ -123,7 +123,7 @@ on("chat.unreadCounts.synced", async ({ chatId, participants }) => {
 /* ------------------------------------------------------------------ */
 
 on("message.created", async ({ chatId, message }) => {
-  await updateChatCache(chatId, { lastMessageId: message.id });
+  await updateChatCache(chatId, { lastMessage: message, lastMessageId: message.id });
   await createMessageCache(chatId, message);
 });
 
@@ -135,7 +135,7 @@ on("message.deleted", async ({ chatId, data }) => {
   await deleteMessageCache(chatId, data.messageId);
   await updateChatCache(chatId, {
     lastMessageId: data.lastMessage?.id ?? null,
-    lastMessage: data.lastMessage?.content ?? null,
+    lastMessage: data.lastMessage ?? null,
   });
 });
 

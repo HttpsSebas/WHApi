@@ -116,8 +116,13 @@ export async function createChatCache(chat, participants) {
       name: chat.name ?? "",
       description: chat.description ?? "",
       createdAt: new Date(chat.createdAt).toISOString(),
-      lastMessage: chat.lastMessage?.content ?? "",
-      lastMessageId: chat.lastMessage?.id ? chat.lastMessage.id : "",
+      lastMessage: JSON.stringify({
+        id: chat.lastMessage?.id ?? null,
+        content: chat.lastMessage?.content ?? "",
+        createdAt: chat.lastMessage?.createdAt ?? null,
+        senderId: chat.lastMessage?.senderId ?? null,
+      }),
+      lastMessageId: chat.lastMessage?.id ? String(chat.lastMessage.id) : "",
       lastMessageAt: new Date(lastMessageAt).toISOString(),
     });
 
@@ -229,6 +234,14 @@ export async function getCachedChat({ userId, chatId }) {
       participants: participantsWithUnreadCounts,
     };
 
+    if (typeof chatData.lastMessage === "string") {
+      try {
+        chatData.lastMessage = JSON.parse(chatData.lastMessage);
+      } catch (e) {
+        chatData.lastMessage = null;
+      }
+    }
+
     return chatData;
   } catch (e) {
     console.log(e);
@@ -272,7 +285,12 @@ export async function updateChatCache(chatId, changes) {
     }
 
     if (changes.lastMessage !== undefined) {
-      fields.lastMessage = String(changes.lastMessage ?? "");
+      fields.lastMessage = JSON.stringify({
+        id: changes.lastMessageId ?? null,
+        content: changes.lastMessage?.content ?? "",
+        createdAt: changes.lastMessage?.createdAt ?? null,
+        senderId: changes.lastMessage?.senderId ?? null,
+      });
     }
 
     if (changes.lastMessageId !== undefined) {

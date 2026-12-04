@@ -8,7 +8,6 @@ export async function getChatsController(req, res) {
   try {
     const chats = await getChats({ userId: req.user.id });
 
-
     res.json({
       message: "Chats fetched successfully",
       data: chats,
