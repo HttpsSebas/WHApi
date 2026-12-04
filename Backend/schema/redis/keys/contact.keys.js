@@ -30,7 +30,8 @@ export async function cacheContact(userId, data) {
   try {
     const parsedData = JSON.stringify(data);
     const key = `user:${String(userId)}:contacts`;
-    return await redisClient.hSet(key, data.contactId, parsedData);
+    await redisClient.hSet(key, data.contactId, parsedData);
+    await redisClient.expire(key, 60 * 60 * 24 * 2); // Set expiration time to 2 days
   } catch (e) {
     return null;
   }

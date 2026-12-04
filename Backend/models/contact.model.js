@@ -71,11 +71,13 @@ export class Contact extends BaseModel {
     });
   }
 
-  static async delete({tx, userId, contactId}){
-    return await Contact.client(tx).contact.deleteMany({
+  static async delete({tx, userId, phone}){
+    return await Contact.client(tx).contact.delete({
       where: {
-        userId,
-        contactId,
+        userId_phone: {
+          userId,
+          phone,
+        }
       },
     });
   }

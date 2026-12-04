@@ -1,8 +1,6 @@
 import { Contact } from "../models/contact.model.js";
 import { findUser } from "./user.service.js";
-import {
-  getUserContacts,
-} from "../schema/redis/keys/contact.keys.js";
+import { getUserContacts } from "../schema/redis/keys/contact.keys.js";
 import { emit } from "../sockets/events/eventBus.js";
 
 export async function getContacts({ userId }) {
@@ -98,7 +96,12 @@ export async function validateUserContact({ tx, userId, contactId }) {
 export async function createContact({ userId, contact, userPhone }) {
   try {
     const payload = await Contact.transaction(async (tx) => {
-      await verifyContactPhone({ tx, userId, contactPhone: contact.phone, userPhone: userPhone });
+      await verifyContactPhone({
+        tx,
+        userId,
+        contactPhone: contact.phone,
+        userPhone: userPhone,
+      });
       const isAlreadyContact = await getContact({
         tx,
         userId,
@@ -169,21 +172,22 @@ export async function updateContact({ userId, contactId, contact }) {
 
 export async function deleteContact({ userId, contactId }) {
   const payload = await Contact.transaction(async (tx) => {
-    const deletedContact = await Contact.delete({
-      tx,
-      userId,
-      contactId,
-    });
-
-    if (deletedContact.count === 0) {
+    const contact = await getContact({ tx, userId, contactId });
+    if (!contact) {
       const error = new Error("Contact not found");
       error.status = 404;
       throw error;
     }
 
+    await Contact.delete({
+      tx,
+      userId,
+      phone: contact.phone,
+    });
+
     return {
       message: "Contact deleted successfully",
-      data: deletedContact,
+      data: contact,
     };
   });
 

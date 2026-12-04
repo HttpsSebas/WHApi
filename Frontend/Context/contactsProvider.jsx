@@ -33,6 +33,7 @@ export default function ContactsProvider({ children }) {
   }, []);
 
   const handleContactDelete = (payload) => {
+    console.log("[ContactsProvider] handleContactDelete", payload);
     setContacts((prevContacts) =>
       prevContacts.filter((contact) => contact.id !== payload.data.id),
     );

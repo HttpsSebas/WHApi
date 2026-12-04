@@ -25,6 +25,7 @@ export async function deleteMessagesCache(chatId) {
 export async function createMessageCache(chatId, message) {
   const key = `chat:${Number(chatId)}:messages`;
   await redisClient.hSet(key, String(message.id), JSON.stringify(message));
+  await redisClient.expire(key, 60 * 60 * 24); // Set expiration time to 24 hours
 }
 
 export async function createMessagesCache(chatId, messages) {
@@ -34,4 +35,5 @@ export async function createMessagesCache(chatId, messages) {
       redisClient.hSet(key, String(message.id), JSON.stringify(message)),
     ),
   );
+  await redisClient.expire(key, 60 * 60 * 24); // Set expiration time to 24 hours
 }
