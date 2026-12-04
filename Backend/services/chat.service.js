@@ -97,7 +97,8 @@ export async function getChats({ userId }) {
     userId,
   );
 
-  return normalizeChatsLastMessage(chatsWithAliases);
+  const normalizedChats = normalizeChatsLastMessage(chatsWithAliases);
+  return normalizedChats;
 }
 
 export async function getChatFromDB({ chatId, userId }) {

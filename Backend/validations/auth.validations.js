@@ -6,7 +6,7 @@ export const validateUserSchema = async (data) => {
 };
 
 export const validateUserLoginSchema = async (data) => {
-  await userLoginSchema.parseAsync(data);
+  return await userLoginSchema.safeParseAsync(data);
 };
 
 export const validateIsAuthenticated = async (token) => {

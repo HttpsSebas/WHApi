@@ -17,6 +17,7 @@ export function createContactEvent(socket, io) {
       const payload = await createContact({
         userId: socket.data.user.id,
         contact: validatedContact,
+        userPhone: socket.data.user.phone,
       });
 
       // Returning data to client

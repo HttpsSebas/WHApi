@@ -35,12 +35,15 @@ export const validateUser = async (req, res, next) => {
 
 export const validateLoginUser = async (req, res, next) => {
   // validate user
-  try {
-    await validateUserLoginSchema(req.body);
-    next();
-  } catch (e) {
-    res.status(e.status || 500).send({ message: e.message });
+  const result = await validateUserLoginSchema(req.body);
+  if (!result.success) {
+    const errors = result.error.flatten().fieldErrors;
+
+    return res.status(400).json({
+      errors,
+    });
   }
+  next();
 };
 
 export default authMiddleware;

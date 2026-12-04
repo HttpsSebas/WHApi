@@ -50,11 +50,12 @@ export class Contact extends BaseModel {
   });
   }
 
-  static async create({tx, userId, contact}){
+  static async create({tx, userId, contact, contactId}){
+    console.log("Creating contact for userId:", userId, "with contact:", contact);
     return await Contact.client(tx).contact.create({
       data: {
         userId,
-        contactId: contact.contactId,
+        contactId,
         ...contact,
       },
     });

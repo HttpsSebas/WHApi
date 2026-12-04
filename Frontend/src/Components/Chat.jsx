@@ -86,7 +86,7 @@ export default function Chat() {
     };
 
     const handleNewMessage = (data) => {
-      console.log("[handleNewMessage]");
+      console.log("[message:new] received:", data);
       if (Number(data.msg.chatId) === Number(chatId)) {
         if (data.msg.senderId === user.id) {
           return;
@@ -101,7 +101,6 @@ export default function Chat() {
 
     const handleMessageRead = (data) => {
       if (Number(data.chatId) !== Number(chatId)) return;
-      console.log(data);
       const fromMessageId = Number(data.previousReadMessageId ?? 0);
       const untilMessageId = Number(data.messageId);
       const currentUserId = Number(user?.id);
@@ -113,11 +112,6 @@ export default function Chat() {
           const isTarget = msgId === untilMessageId;
           const isInRange = msgId > fromMessageId && msgId <= untilMessageId;
           if (senderId === currentUserId && (isTarget || isInRange)) {
-            console.log("[handleMessageRead] updating message:", {
-              id: msgId,
-              from: msg.globalStatus,
-              to: data.globalStatus,
-            });
             return { ...msg, globalStatus: data.globalStatus };
           }
           return msg;
@@ -133,7 +127,6 @@ export default function Chat() {
     };
 
     const handleMessageSync = (msgs) => {
-      console.log("[handleMessageSync]");
       if (!msgs?.length) return;
       setMessages((prev) => {
         // Save all messages
@@ -215,7 +208,6 @@ export default function Chat() {
       setChatData(chatDataFetched?.data || {});
       setMessages(messageData?.data || []);
       setPresences(chatDataFetched?.data?.presences || {});
-      console.log(chatDataFetched?.data?.presences);
       const participants = chatDataFetched?.data?.participants ?? [];
 
       setIsMember(

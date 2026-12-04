@@ -10,6 +10,11 @@ export class Message extends BaseModel {
       },
       include: {
         chat: true,
+        sender: {
+          omit: {
+            password: true,
+          }
+        }
       },
     });
   }

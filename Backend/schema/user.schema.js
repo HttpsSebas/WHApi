@@ -8,8 +8,8 @@ const userSchema = z.object({
 })
 
 export const userLoginSchema = z.object({
-    phone: z.string(),
-    password: z.string().min(6),
+    phone: z.string().min(6, "Phone number must be at least 6 characters long"),
+    password: z.string().min(6, "Password must be at least 6 characters long"),
 })
 
 export const userUpdateSchema = z.object({

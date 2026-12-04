@@ -113,7 +113,6 @@ export default function ChatList() {
         // User didn't have the chat: create it
         getChatById(chatId)
           .then((chat) => {
-            console.log("[chat:group:added] chat:", chat);
             const normalized = chatSchema.parse(chat);
 
             setChats((current) =>
@@ -197,20 +196,9 @@ export default function ChatList() {
     const handleMessageDelete = (data) => {
       const { chatId, lastMessage, unreadCounts } = data;
 
-      console.log("[message:deleted] chatId:", chatId);
-      console.log("[message:deleted] unreadCounts:", unreadCounts);
-
       setChats((prevChats) =>
         prevChats.map((chat) => {
           if (Number(chat.id) !== Number(chatId)) return chat;
-
-          console.log(
-            "[message:deleted] participants before:",
-            chat.participants.map((p) => ({
-              userId: p.userId,
-              unreadCount: p.unreadCount,
-            })),
-          );
 
           return {
             ...chat,
@@ -220,13 +208,6 @@ export default function ChatList() {
               const updated = unreadCounts?.find(
                 (item) => Number(item.userId) === Number(p.userId),
               );
-
-              console.log("[message:deleted] match:", {
-                participantUserId: p.userId,
-                matched: updated,
-                oldCount: p.unreadCount,
-                newCount: updated?.unreadCount,
-              });
 
               return {
                 ...p,

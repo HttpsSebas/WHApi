@@ -56,7 +56,7 @@ export async function applyContactAliases(chats, userId) {
   }
 }
 
-export async function verifyContactPhone({ tx, contactPhone }) {
+export async function verifyContactPhone({ tx, contactPhone, userPhone }) {
   const user = await findUser({ tx, phone: contactPhone });
 
   if (!user) {
@@ -64,7 +64,8 @@ export async function verifyContactPhone({ tx, contactPhone }) {
     error.status = 404;
     throw error;
   }
-  if (user.phone === contactPhone) {
+
+  if (user.phone === userPhone) {
     const error = new Error("You cannot add yourself as a contact");
     error.status = 400;
     throw error;
@@ -94,10 +95,10 @@ export async function validateUserContact({ tx, userId, contactId }) {
   return;
 }
 
-export async function createContact({ userId, contact }) {
+export async function createContact({ userId, contact, userPhone }) {
   try {
     const payload = await Contact.transaction(async (tx) => {
-      await verifyContactPhone({ tx, userId, contactPhone: contact.phone });
+      await verifyContactPhone({ tx, userId, contactPhone: contact.phone, userPhone: userPhone });
       const isAlreadyContact = await getContact({
         tx,
         userId,

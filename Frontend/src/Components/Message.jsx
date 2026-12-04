@@ -11,7 +11,6 @@ export default function Message({ message, chatId }) {
     contacts.find((c) => Number(c.contactId) === Number(message.senderId))
 
   const alias = contact?.alias ?? message.sender?.name ?? ""
-
   const messageDate = new Date(message.createdAt)
     .toLocaleString()
     .split(",")[1];

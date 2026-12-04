@@ -7,6 +7,7 @@ const participant = z.object({
   user: z.object({
     id: z.number().or(z.string()).transform(Number),
     name: z.string(),
+    phone: z.string(),
     displayName: z.string(),
   }),
 });
