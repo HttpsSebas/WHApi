@@ -167,29 +167,36 @@ export default function ChatList() {
 
       if (!msg) return;
 
-      const chatId = Number(msg.chatId);
+      const chatId = msg.chatId;
 
       const currentUserUnreadCount =
         unreadCounts?.find((item) => Number(item.userId) === Number(user.id))
           ?.unreadCount ?? 0;
 
       setChats((prevChats) => {
-        return prevChats.map((chat) => {
-          if (Number(chat.id) !== chatId) return chat;
-          return {
-            ...chat,
-            lastMessage: msg,
-            participants: chat.participants.map((participant) => {
-              return {
-                ...participant,
-                unreadCount:
-                  Number(participant.userId) === Number(user.id)
-                    ? currentUserUnreadCount
-                    : participant.unreadCount,
-              };
-            }),
-          };
-        });
+        const chatIndex = prevChats.findIndex(
+          (c) => Number(c.id) === Number(chatId),
+        );
+        if (chatIndex === -1) return prevChats;
+
+        const chat = prevChats[chatIndex];
+        const updated = {
+          ...chat,
+          lastMessage: msg,
+          participants: chat.participants.map((participant) => {
+            return {
+              ...participant,
+              unreadCount:
+                Number(participant.userId) === Number(user.id)
+                  ? currentUserUnreadCount
+                  : participant.unreadCount,
+            };
+          }),
+        };
+
+        const rest = prevChats.filter((_, i) => i !== chatIndex);
+
+        return [updated, ...rest];
       });
     };
 

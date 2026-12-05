@@ -86,7 +86,6 @@ export default function Chat() {
     };
 
     const handleNewMessage = (data) => {
-      console.log("[message:new] received:", data);
       if (Number(data.msg.chatId) === Number(chatId)) {
         if (data.msg.senderId === user.id) {
           return;

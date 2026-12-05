@@ -1,4 +1,7 @@
-import { deleteUserChats } from "../../schema/redis/keys/chat.keys.js";
+import {
+  deleteUserChats,
+  getChatParticipantsCache,
+} from "../../schema/redis/keys/chat.keys.js";
 import {
   cacheContact,
   deleteContactFromCache,
@@ -123,8 +126,18 @@ on("chat.unreadCounts.synced", async ({ chatId, participants }) => {
 /* ------------------------------------------------------------------ */
 
 on("message.created", async ({ chatId, message }) => {
-  await updateChatCache(chatId, { lastMessage: message, lastMessageId: message.id });
+  const score = new Date(message.createdAt).getTime();
+  await updateChatCache(chatId, {
+    lastMessage: message,
+    lastMessageId: message.id,
+  });
   await createMessageCache(chatId, message);
+
+  const participants = await getChatParticipantsCache(chatId);
+
+  await Promise.all(
+    participants.map((p) => addChatToUser(p.userId, chatId, score)),
+  );
 });
 
 on("messages.created", async ({ chatId, messages }) => {
@@ -140,7 +153,7 @@ on("message.deleted", async ({ chatId, data }) => {
 });
 
 on("messages.globalStatus.updated", async ({ chatId }) => {
-  await deleteMessagesCache(chatId)
+  await deleteMessagesCache(chatId);
 });
 
 /* ------------------------------------------------------------------ */

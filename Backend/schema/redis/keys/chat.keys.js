@@ -5,13 +5,13 @@ export async function cacheChat(chatId, data) {
   const key = `chat:${String(chatId)}`;
 
   await redisClient.hSet(key, data);
-  await redisClient.expire(key, 60 * 60 * 24 * 7); // 7 days
+  await redisClient.expire(key, 60 * 60 * 24 * 1); // 1 day
 }
 
 export async function cacheUserChat(userId, chatId, data) {
   const key = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
   await redisClient.hSet(key, data);
-  await redisClient.expire(key, 60 * 60 * 24 * 7); // 7 days
+  await redisClient.expire(key, 60 * 60 * 24 * 1); // 1 day
 }
 
 export async function addChatToUser(userId, chatId, score) {

@@ -26,11 +26,6 @@ export default function ChatItem({ chat }) {
         ? contact?.alias
         : participantUser?.phone || participantUser?.displayName;
 
-
-  useEffect(() => {
-    console.log("Chat lastMessage", chat);
-  }, [chat]);
-
   return (
     <>
       <div className="chat-info">

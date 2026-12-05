@@ -2,9 +2,11 @@ import { formatDateToString } from "../../Services/formatDate";
 import { AuthContext } from "../../Context/authProvider";
 import { useContext } from "react";
 import "../Styles.css";
+import { ContactsContext } from "../../Context/contactsProvider";
 
 export default function ChatTitle({ chatData, presenceData }) {
   const { user } = useContext(AuthContext);
+  const { contacts } = useContext(ContactsContext);
 
   const otherUser = chatData?.participants?.find(
     (p) => p.userId !== user.id,
@@ -17,13 +19,19 @@ export default function ChatTitle({ chatData, presenceData }) {
   const lastSeen = formatDateToString(presence?.lastSeenAt);
   const isOnline = presence?.isOnline;
 
+  const isContact = contacts?.some((c) => c.userId === otherUser?.id);
+
+  const displayTitle = isContact
+    ? contacts.find((c) => c.userId === otherUser?.id)?.displayName
+    : otherUser?.phone;
+
   return (
     <div className="chat-title">
-      <h1 className="chat-name">{chatData?.name || otherUser?.displayName}</h1>
+      <h1 className="chat-name">{chatData?.name || displayTitle}</h1>
 
       {chatData?.type === "PRIVATE" ? (
         <>
-          <p className="user-phone">{otherUser?.phone || ""}</p>
+          <p className="user-phone">{isContact ? otherUser?.phone : ""}</p>
 
           <p
             className={`user-state ${

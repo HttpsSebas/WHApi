@@ -101,8 +101,9 @@ export async function getChats({ userId }) {
   return normalizedChats;
 }
 
-export async function getChatFromDB({ chatId, userId }) {
+export async function getChatFromDB({ tx, chatId, userId }) {
   const chat = await Chat.findById({
+    tx,
     where: {
       id: chatId,
     },
@@ -121,7 +122,6 @@ export async function getChat({ chatId, userId }) {
     }
 
     const result = await getChatFromDB({ chatId, userId });
-
 
     if (result) {
       await emit("chat.created", {
@@ -306,12 +306,16 @@ export async function createChats({ userId, chat, participants }) {
     await ChatParticipant.createMany({ tx, data: participantData });
 
     // Get chat data
-    const chatData = await getChatById({ tx, chatId: createdChat.id, userId });
+    const chatData = await getChatFromDB({
+      tx,
+      chatId: createdChat.id,
+      userId,
+    });
 
     return chatData;
   });
 
-  return result.chatData;
+  return result;
 }
 
 export async function joinGroupChat({ userId, chatId, newMemberIds }) {
