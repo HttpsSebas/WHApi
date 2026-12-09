@@ -74,6 +74,7 @@ export default function GroupChatInfo({ chatData, setChatData }) {
 
   const handleAddMembers = (userIds) => {
     if (userIds.length === 0) return;
+    console.log("emit chat:group:add", { userIds, chatId: Number(chatId) });
     socket.emit(
       "chat:group:add",
       { userIds, chatId: Number(chatId) },

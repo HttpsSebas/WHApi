@@ -96,6 +96,14 @@ export default function Chat() {
           return [...prevMessages, data.msg];
         });
       }
+      if (Number(chatId) === Number(data.msg.chatId)) {
+        socket.emit("message:readUntil", {
+          chatId,
+          messageId: data.msg.id,
+          senderId: data.msg.senderId,
+          readerId: user?.id,
+        });
+      }
     };
 
     const handleMessageRead = (data) => {
@@ -221,7 +229,7 @@ export default function Chat() {
         socket.emit("message:readUntil", {
           chatId,
           messageId: lastMessage.id,
-          senderId: lastMessage.senderId, // Usar la propiedad directamente del mensaje
+          senderId: lastMessage.senderId,
           readerId: user?.id,
         });
       }
@@ -250,6 +258,11 @@ export default function Chat() {
   }, [messages.length]);
 
   const isBlocked = chatData?.type === "PRIVATE" && block === true;
+
+  useEffect(() => {
+    console.log(chatData);
+    console.log("isBlocked:", isBlocked, user?.id);
+  }, [chatData])
 
   return (
     <div className="chat">

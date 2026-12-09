@@ -9,9 +9,13 @@ export async function cacheChat(chatId, data) {
 }
 
 export async function cacheUserChat(userId, chatId, data) {
-  const key = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
-  await redisClient.hSet(key, data);
-  await redisClient.expire(key, 60 * 60 * 24 * 1); // 1 day
+  try {
+    const key = `${USER_KEY}${String(userId)}:chat:${String(chatId)}`;
+    await redisClient.hSet(key, data);
+    await redisClient.expire(key, 60 * 60 * 24 * 1); // 1 day
+  } catch (e) {
+    console.log(e);
+  }
 }
 
 export async function addChatToUser(userId, chatId, score) {
@@ -145,16 +149,18 @@ export async function createChatCache(chat, participants) {
 export async function createChatParticipantsCache(chatId, participants) {
   const key = `chat:${String(chatId)}:participants`;
 
-  if (!participants?.length) {
+  if (!participants?.length || participants.length === 0) {
     return;
   }
 
   const fields = {};
-
   for (const participant of participants) {
-    fields[String(participant.userId)] = JSON.stringify(participant);
+    const id =
+      typeof participant === "object" && participant !== null
+        ? String(participant.userId)
+        : String(participant);
+    fields[id] = JSON.stringify(participant);
   }
-
   return await redisClient.hSet(key, fields);
 }
 export async function deleteChatParticipantsCache(chatId, participants) {

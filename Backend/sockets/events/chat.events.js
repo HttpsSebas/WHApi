@@ -146,9 +146,12 @@ export function addUserToGroup(socket, io) {
 
       const participants = await getChatParticipantIds({ chatId: data.chatId });
 
-      const rooms = participants.map((p) => 
-        `user:${String(p.userId)}`
-      );
+      const rooms = participants.map((p) => `user:${String(p.userId)}`);
+
+      participants.forEach((p) => {
+        if (p.userId === socket.data.user.id) return;
+        io.to(`user:${String(p.userId)}`).socketsJoin(`chat:${data.chatId}`);
+      });
 
       io.to(rooms).emit("chat:group:added", payload);
 

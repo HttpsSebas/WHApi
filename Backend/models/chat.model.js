@@ -1,6 +1,5 @@
-import { BaseModel } from "./base.js"
+import { BaseModel } from "./base.js";
 export class Chat extends BaseModel {
-
   static async findById({ tx, where, select }) {
     return await Chat.client(tx).chat.findUnique({
       where,
@@ -8,7 +7,7 @@ export class Chat extends BaseModel {
     });
   }
 
-  static async findMany({tx, where, select}) {
+  static async findMany({ tx, where, select }) {
     return await Chat.client(tx).chat.findMany({
       where,
       orderBy: { lastMessage: { createdAt: "desc" } },
@@ -19,6 +18,18 @@ export class Chat extends BaseModel {
   static async getIds({ tx, userId }) {
     return await Chat.client(tx).chat.findMany({
       where: { participants: { some: { userId } } },
+      select: { id: true },
+    });
+  }
+
+  static async getIdsWhereUserIsNotBlocked({ tx, userId }) {
+    return await Chat.client(tx).chat.findMany({
+      where: {
+        participants: {
+          some: { userId },
+          none: { user: { blockedBy: { some: { id: userId } } } },
+        },
+      },
       select: { id: true },
     });
   }
@@ -71,5 +82,4 @@ export class Chat extends BaseModel {
       },
     });
   }
-
 }

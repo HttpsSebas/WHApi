@@ -73,12 +73,14 @@ on("chat.participants.created", async ({ chatId, participants }) => {
 on(
   "chat.participant.added",
   async ({ chatId, participants, lastMessageAt }) => {
+
     const score = new Date(lastMessageAt ?? Date.now()).getTime();
+
+    await createChatParticipantsCache(chatId, participants);
 
     await Promise.all(
       participants.map((p) =>
         Promise.all([
-          editChatParticipant(chatId, p.userId, p),
           cacheUserChat(p.userId, chatId, { unreadCount: p.unreadCount ?? 0 }),
           addChatToUser(p.userId, chatId, score),
         ]),
@@ -88,7 +90,7 @@ on(
 );
 
 on("chat.participant.removed", async ({ chatId, userId }) => {
-  await editChatParticipant(chatId, userId, null);
+  await deleteChatParticipantsCache(chatId, [userId]);
   await deleteUserChat([userId], chatId);
 });
 
@@ -166,6 +168,14 @@ on("user.loggedOut", async ({ userId }) => {
 
 on("user.updated", async ({ userIds }) => {
   await deleteContactsCacheForUsers(userIds);
+});
+
+on("user.blocked", async ({ userId, blockedUserId }) => {
+  await deleteContactsCacheForUsers([userId, blockedUserId]);
+});
+
+on("user.unblocked", async ({ userId, blockedUserId }) => {
+  await deleteContactsCacheForUsers([userId, blockedUserId]);
 });
 
 /* ------------------------------------------------------------------ */

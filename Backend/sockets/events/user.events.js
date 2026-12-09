@@ -4,7 +4,10 @@ import {
   updateUser,
   updateUserStatus,
 } from "../../services/user.service.js";
-import { findPrivateChat } from "../../services/chat.service.js";
+import {
+  findPrivateChat,
+  getChatIdsWhereUserIsNotBlocked,
+} from "../../services/chat.service.js";
 
 import { validateUserUpdate } from "../../middlewares/http/user.middleware.js";
 import { getChatIds } from "../../services/chat.service.js";
@@ -95,13 +98,13 @@ export function disconnectUserEvent(socket, io) {
     const { id } = socket.data.user;
 
     // Get all sockets in user room
-    
+
     // Clear socket user
     socket.data.user = null;
-    
+
     // If there's only one socket in user room, user is offline
     setTimeout(async () => {
-      console.log("desconectado")
+      console.log("desconectado");
       const sockets = await io.in(`user:${id}`).fetchSockets();
       if (sockets.length < 1) {
         await updateUserStatus({
@@ -128,7 +131,7 @@ export async function connectUserEvent(socket, io) {
 
   socket.join(`user:${id}`);
 
-  const chats = await getChatIds({ userId: id });
+  const chats = await getChatIdsWhereUserIsNotBlocked({ userId: id });
 
   for (const chat of chats) {
     socket.join(`chat:${chat.id}`);

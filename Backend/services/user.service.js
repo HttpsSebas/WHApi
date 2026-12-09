@@ -190,11 +190,12 @@ export async function userBlockedRelation({ tx, userId, participantIds }) {
 }
 
 export async function isUserBlocked({ tx, userId, otherUserId }) {
-  return await User.findFirstBlocked({
+  const blockedRelation = await User.findFirstBlocked({
     tx,
     userId,
     blockedUserId: otherUserId,
   });
+  return !!blockedRelation;
 }
 
 export async function blockUser({ tx, userId, blockedUserId }) {
@@ -278,6 +279,11 @@ export async function blockUserService({ userId, blockedUserId }) {
     };
   });
 
+  await emit("user.blocked", {
+    userId,
+    blockedUserId,
+  });
+
   return payload;
 }
 
@@ -289,6 +295,11 @@ export async function unblockUserService({ userId, blockedUserId }) {
       unblockedUserId: result.blockedUserId,
       message: "User unblocked successfully",
     };
+  });
+
+  await emit("user.unblocked", {
+    userId,
+    blockedUserId,
   });
 
   return payload;

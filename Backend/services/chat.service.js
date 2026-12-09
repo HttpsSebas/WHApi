@@ -64,11 +64,16 @@ export async function getChatsFromDatabase({ userId, chatIds }) {
 
 export async function getChats({ userId }) {
   const userChatsDB = await getChatIds({ userId });
+  console.log("[getChats] user", userId, "ids:", userChatsDB);
   const dbChatIds = userChatsDB.map((chat) => String(chat.id));
 
   if (dbChatIds.length === 0) return [];
 
   const cachedChats = await getCachedChats(userId, dbChatIds);
+  console.log(
+    "[getChats] cached:",
+    cachedChats.map((c) => (c ? c.id : null)),
+  );
 
   const missingChatIds = dbChatIds
     .filter((_, index) => cachedChats[index] === null)
@@ -158,7 +163,7 @@ export async function getChatById({ tx, chatId, userId }) {
               (participant) => participant.userId !== userId,
             ).userId,
           })
-        : Promise.resolve(false),
+        : Promise.resolve([false, false]),
     ]);
 
     const chatData = {
@@ -176,6 +181,10 @@ export async function getChatById({ tx, chatId, userId }) {
 
 export async function getChatIds({ tx, userId }) {
   return await Chat.getIds({ tx, userId });
+}
+
+export async function getChatIdsWhereUserIsNotBlocked({ tx, userId }) {
+  return await Chat.getIdsWhereUserIsNotBlocked({ tx, userId });
 }
 
 export async function updateChat({ tx, chatId, data }) {
@@ -372,7 +381,6 @@ export async function getChatParticipantsFromDB({ tx, chatId }) {
 
 export async function getChatParticipants({ chatId }) {
   const participantsFromCache = await getChatParticipantsCache(chatId);
-  await deleteChatParticipantsCache(chatId);
 
   if (participantsFromCache && participantsFromCache.length > 0) {
     return participantsFromCache;
@@ -490,7 +498,7 @@ export async function addUserToGroupService({ userIds, chatId, memberId }) {
     await emit("chat.participant.added", {
       chatId,
       participants,
-      lastMessageAt: lastMessage.createdAt ?? Date.now(),
+      lastMessageAt: lastMessage?.createdAt ?? Date.now(),
     });
 
     const payload = {

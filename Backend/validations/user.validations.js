@@ -7,7 +7,7 @@ export const validateUsersNotBlocked = async ({ userId, participantIds }) => {
     participantIds
   });
   if (blockedRelation) {
-    throw new Error(`${blockedRelation.blockedUser.name} is blocked`);
+    throw new Error(`User is blocked`);
   }
   return true;
 };

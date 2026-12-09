@@ -40,10 +40,14 @@ export class User extends BaseModel {
     return await User.client(tx).blockedUser.create({ data });
   }
 
-  static async findFirstBlocked({ tx, where, include }) {
+  static async findFirstBlocked({ tx, userId, otherUserId }) {
     return await User.client(tx).blockedUser.findFirst({
-      where,
-      include,
+      where: {
+        userId,
+        blockedUser: {
+          is: { id: otherUserId },
+        },
+      },
     });
   }
 

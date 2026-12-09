@@ -80,15 +80,11 @@ export default function UserInfo() {
     loadUser();
   }, [userId, contact, token, isMyProfile]);
 
+  const blockedBy = target?.contactUser?.blockedBy ?? target?.blockedBy ?? [];
+
   const isBlocked =
     !isMyProfile &&
-    (target?.contactUser?.blockedBy?.some(
-      (block) => Number(block.userId) === Number(user.id),
-    ) ??
-      target?.blockedBy?.some(
-        (block) => Number(block.userId) === Number(user.id),
-      ) ??
-      false);
+    blockedBy.some((block) => Number(block.userId) === Number(user.id));
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -171,6 +167,7 @@ export default function UserInfo() {
         setError(response.error);
         return;
       }
+
       if (isContact) {
         updateContact(userId, (c) => ({
           ...c,
@@ -211,10 +208,9 @@ export default function UserInfo() {
       } else {
         setTarget((prev) => ({
           ...prev,
-          blockedBy:
-            prev?.blockedBy.filter(
-              (block) => Number(block.userId) !== Number(user.id),
-            ) ?? [],
+          blockedBy: (prev?.blockedBy ?? []).filter(
+            (block) => Number(block.userId) !== Number(user.id),
+          ),
         }));
       }
       setError("");
@@ -316,7 +312,9 @@ export default function UserInfo() {
               {isContact ? target.alias : target.name}
             </p>
             <p className="user-phone">{target.phone}</p>
-            <p className="user-description">{target.description || target.contactUser?.description}</p>
+            <p className="user-description">
+              {target.description || target.contactUser?.description}
+            </p>
           </div>
         )}
 
