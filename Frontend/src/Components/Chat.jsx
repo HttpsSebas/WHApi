@@ -259,11 +259,6 @@ export default function Chat() {
 
   const isBlocked = chatData?.type === "PRIVATE" && block === true;
 
-  useEffect(() => {
-    console.log(chatData);
-    console.log("isBlocked:", isBlocked, user?.id);
-  }, [chatData])
-
   return (
     <div className="chat">
       <div className="chat-title-container">

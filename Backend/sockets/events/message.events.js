@@ -5,7 +5,10 @@ import {
   markMessagesAsDelivered,
   deleteMessage,
 } from "../../services/message.service.js";
-import { getChatParticipantsFromDB } from "../../services/chat.service.js";
+import {
+  getChatById,
+  getChatParticipantsFromDB,
+} from "../../services/chat.service.js";
 import { validateIsSocketInChat } from "../../middlewares/socket/chat.middleware.js";
 import { areUsersNotBlocked } from "../../middlewares/socket/user.middleware.js";
 
@@ -153,10 +156,30 @@ export function deleteMessageEvent(socket, io) {
   socket.on("message:delete", async (data) => {
     try {
       // Validate if sender is in chat
-      await validateIsSocketInChat({
-        userId: socket.data.user.id,
-        chatId: data.chatId,
-      });
+      const [, chat, participants] = await Promise.all([
+        await validateIsSocketInChat({
+          userId: socket.data.user.id,
+          chatId: data.chatId,
+        }),
+        getChatById({
+          chatId: Number(data.chatId),
+          userId: socket.data.user.id,
+        }),
+        getChatParticipantsFromDB({
+          chatId: Number(data.chatId),
+        }),
+      ]);
+
+      if (!chat) throw new Error("Chat not found");
+
+      const participantIds = participants.map((p) => p.userId);
+
+      if (chat.type === "PRIVATE") {
+        await areUsersNotBlocked({
+          userId: socket.data.user.id,
+          participantIds,
+        });
+      }
 
       // Delete the requested message
       // And return the lastMessage of the chat

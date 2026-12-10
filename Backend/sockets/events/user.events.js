@@ -17,7 +17,7 @@ export function blockUserEvent(socket, io) {
     try {
       // Validate userID is not the actual user
       if (socket.data.user.id === data.userId || !data.userId) {
-        callback({ ok: false, error: "User ID is invalid" });
+        return callback({ ok: false, error: "User ID is invalid" });
       }
 
       // Block user
@@ -52,7 +52,7 @@ export function unblockUserEvent(socket, io) {
     try {
       // Validate userID is not the actual user
       if (socket.data.user.id === data.userId || !data.userId) {
-        callback({ ok: false, error: "User ID is invalid" });
+        return callback({ ok: false, error: "User ID is invalid" });
       }
 
       // Unblock user
@@ -61,11 +61,24 @@ export function unblockUserEvent(socket, io) {
         blockedUserId: data.userId,
       });
 
+      const privateChat = await findPrivateChat({
+        userId: socket.data.user.id,
+        otherUserId: data.userId,
+      });
+
+      if (privateChat) {
+        io.in(`user:${socket.data.user.id}`).socketsJoin(
+          `chat:${privateChat.chatId}`,
+        );
+        io.in(`user:${data.userId}`).socketsJoin(`chat:${privateChat.chatId}`);
+      }
+
+      io.to(`user:${data.userId}`).emit("user:unblocked", payload);
       io.to(`user:${socket.data.user.id}`).emit("user:unblocked", payload);
-      callback({ ok: true, payload });
+      return callback({ ok: true, payload });
     } catch (e) {
       socket.emit("user:error", e.message);
-      callback({ ok: false, error: e.message });
+      return callback({ ok: false, error: e.message });
     }
   });
 }
@@ -132,6 +145,8 @@ export async function connectUserEvent(socket, io) {
   socket.join(`user:${id}`);
 
   const chats = await getChatIdsWhereUserIsNotBlocked({ userId: id });
+
+  console.log("[connectUserEvent] chatsNotBlocked: ", chats);
 
   for (const chat of chats) {
     socket.join(`chat:${chat.id}`);

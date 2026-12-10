@@ -7,10 +7,11 @@ import { ContactsContext } from "../../Context/contactsProvider";
 export default function Message({ message, chatId }) {
   const { user } = useAuth();
   const { contacts } = useContext(ContactsContext);
-  const contact =
-    contacts.find((c) => Number(c.contactId) === Number(message.senderId))
+  const contact = contacts.find(
+    (c) => Number(c.contactId) === Number(message.senderId),
+  );
 
-  const alias = contact?.alias ?? message.sender?.name ?? ""
+  const alias = contact?.alias ?? message.sender?.name ?? "";
   const messageDate = new Date(message.createdAt)
     .toLocaleString()
     .split(",")[1];
@@ -19,6 +20,7 @@ export default function Message({ message, chatId }) {
     socket.emit("message:delete", {
       chatId: Number(chatId),
       messageId: message.id,
+
     });
   };
 

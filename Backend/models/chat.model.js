@@ -25,10 +25,20 @@ export class Chat extends BaseModel {
   static async getIdsWhereUserIsNotBlocked({ tx, userId }) {
     return await Chat.client(tx).chat.findMany({
       where: {
-        participants: {
-          some: { userId },
-          none: { user: { blockedBy: { some: { id: userId } } } },
-        },
+        participants: { some: { userId } },
+        OR: [
+          { type: "GROUP" },
+          {
+            type: "PRIVATE",
+            NOT: {
+              participants: {
+                some: {
+                  user: { blockedBy: { some: { blockedUserId: userId } } },
+                },
+              },
+            },
+          },
+        ],
       },
       select: { id: true },
     });
