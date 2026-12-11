@@ -68,9 +68,9 @@ export function unblockUserEvent(socket, io) {
 
       if (privateChat) {
         io.in(`user:${socket.data.user.id}`).socketsJoin(
-          `chat:${privateChat.chatId}`,
+          `chat:${privateChat.id}`,
         );
-        io.in(`user:${data.userId}`).socketsJoin(`chat:${privateChat.chatId}`);
+        io.in(`user:${data.userId}`).socketsJoin(`chat:${privateChat.id}`);
       }
 
       io.to(`user:${data.userId}`).emit("user:unblocked", payload);
@@ -145,8 +145,6 @@ export async function connectUserEvent(socket, io) {
   socket.join(`user:${id}`);
 
   const chats = await getChatIdsWhereUserIsNotBlocked({ userId: id });
-
-  console.log("[connectUserEvent] chatsNotBlocked: ", chats);
 
   for (const chat of chats) {
     socket.join(`chat:${chat.id}`);

@@ -277,12 +277,16 @@ export default function Chat() {
 
             const unreadCount = participant?.unreadCount ?? 0;
 
-            const isLastReadMessage = message.id === lastReadMessageId;
+            const isLastReadMessage =
+              Number(message.id) === Number(lastReadMessageId);
 
             const isCurrentUser = message.senderId === user.id;
 
             const shouldShowUnreadDivider =
-              lastReadMessageId !== null && isLastReadMessage && !isCurrentUser;
+              !isCurrentUser &&
+              unreadCount > 0 &&
+              lastReadMessageId !== null &&
+              isLastReadMessage;
 
             return (
               <li

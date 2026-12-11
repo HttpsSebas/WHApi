@@ -89,8 +89,6 @@ export default function ChatList() {
     const handleChatGroupAdded = async (data) => {
       const { chatId } = data;
 
-      console.log("handleChatGroupAdded", data);
-
       setChats((prev) => {
         const exists = prev.some((chat) => Number(chat.id) === Number(chatId));
 

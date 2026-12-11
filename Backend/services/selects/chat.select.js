@@ -18,6 +18,7 @@ export function getChatSelect(userId) {
             id: true,
             name: true,
             phone: true,
+            description: true,
             blockedBy: {
               where: { userId },
               select: {

@@ -32,26 +32,25 @@ export class Contact extends BaseModel {
     });
   }
 
-  static async findFirst({tx, userId, contactId}){
+  static async findFirst({ tx, userId, contactId }) {
     return await Contact.client(tx).contact.findFirst({
-    where: {
-      contactId,
-      userId,
-    },
-    include: {
-      contactUser: {
-        select: {
-          id: true,
-          name: true,
-          phone: true,
+      where: {
+        contactId,
+        userId,
+      },
+      include: {
+        contactUser: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+          },
         },
       },
-    },
-  });
+    });
   }
 
-  static async create({tx, userId, contact, contactId}){
-    console.log("Creating contact for userId:", userId, "with contact:", contact);
+  static async create({ tx, userId, contact, contactId }) {
     return await Contact.client(tx).contact.create({
       data: {
         userId,
@@ -61,7 +60,7 @@ export class Contact extends BaseModel {
     });
   }
 
-  static async update({tx, userId, contactId, data}){
+  static async update({ tx, userId, contactId, data }) {
     return await Contact.client(tx).contact.updateMany({
       where: {
         userId,
@@ -71,13 +70,13 @@ export class Contact extends BaseModel {
     });
   }
 
-  static async delete({tx, userId, phone}){
+  static async delete({ tx, userId, phone }) {
     return await Contact.client(tx).contact.delete({
       where: {
         userId_phone: {
           userId,
           phone,
-        }
+        },
       },
     });
   }

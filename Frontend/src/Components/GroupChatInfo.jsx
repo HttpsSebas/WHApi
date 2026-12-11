@@ -74,7 +74,6 @@ export default function GroupChatInfo({ chatData, setChatData }) {
 
   const handleAddMembers = (userIds) => {
     if (userIds.length === 0) return;
-    console.log("emit chat:group:add", { userIds, chatId: Number(chatId) });
     socket.emit(
       "chat:group:add",
       { userIds, chatId: Number(chatId) },
@@ -193,7 +192,7 @@ export default function GroupChatInfo({ chatData, setChatData }) {
         onClick={() => setDescriptionModal(true)}
       >
         <p style={{ cursor: "pointer" }}>
-          {chatData?.description || "No description"}
+          {chatData?.description || "No chat description"}
         </p>
         {descriptionModal && (
           <div className="description-modal">

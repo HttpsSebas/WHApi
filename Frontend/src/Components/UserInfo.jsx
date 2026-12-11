@@ -49,7 +49,6 @@ export default function UserInfo() {
           return;
         }
         if (contact) {
-          console.log("[user:info] contact:", contact);
           setTarget(contact);
           setLoading(false);
           return;
@@ -309,11 +308,11 @@ export default function UserInfo() {
           // View
           <div className="view-info">
             <p className="user-name">
-              {isContact ? target.alias : target.name}
+              {isContact ? target?.alias : target?.name}
             </p>
-            <p className="user-phone">{target.phone}</p>
+            <p className="user-phone">{target?.phone}</p>
             <p className="user-description">
-              {target.description || target.contactUser?.description}
+              {target?.description || target?.contactUser?.description}
             </p>
           </div>
         )}

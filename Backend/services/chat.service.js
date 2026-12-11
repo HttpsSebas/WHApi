@@ -64,16 +64,11 @@ export async function getChatsFromDatabase({ userId, chatIds }) {
 
 export async function getChats({ userId }) {
   const userChatsDB = await getChatIds({ userId });
-  console.log("[getChats] user", userId, "ids:", userChatsDB);
   const dbChatIds = userChatsDB.map((chat) => String(chat.id));
 
   if (dbChatIds.length === 0) return [];
 
   const cachedChats = await getCachedChats(userId, dbChatIds);
-  console.log(
-    "[getChats] cached:",
-    cachedChats.map((c) => (c ? c.id : null)),
-  );
 
   const missingChatIds = dbChatIds
     .filter((_, index) => cachedChats[index] === null)
@@ -123,6 +118,7 @@ export async function getChat({ chatId, userId }) {
     const chatCache = await getCachedChat({ userId, chatId });
 
     if (chatCache) {
+      console.log("cached Chat", chatCache)
       return chatCache;
     }
 

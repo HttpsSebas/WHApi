@@ -135,14 +135,14 @@ export async function createChatCache(chat, participants) {
     await Promise.all(
       participants.map(async (participant) => {
         await cacheUserChat(participant.userId, chat.id, {
-          unreadCount: participant.unreadCount,
+          unreadCount: participant.unreadCount ?? 0,
         });
 
         await addChatToUser(participant.userId, chat.id, score);
       }),
     );
   } catch (e) {
-    console.log(e);
+    throw e;
   }
 }
 
@@ -161,7 +161,8 @@ export async function createChatParticipantsCache(chatId, participants) {
         : String(participant);
     fields[id] = JSON.stringify(participant);
   }
-  return await redisClient.hSet(key, fields);
+  await redisClient.hSet(key, fields);
+  await redisClient.expire(key, 60 * 60 * 24);
 }
 export async function deleteChatParticipantsCache(chatId, participants) {
   try {
@@ -291,11 +292,16 @@ export async function updateChatCache(chatId, changes) {
     }
 
     if (changes.lastMessage !== undefined) {
+      const lm =
+        typeof changes.lastMessage === "string"
+          ? JSON.parse(changes.lastMessage)
+          : changes.lastMessage;
+
       fields.lastMessage = JSON.stringify({
-        id: changes.lastMessageId ?? null,
-        content: changes.lastMessage?.content ?? "",
-        createdAt: changes.lastMessage?.createdAt ?? null,
-        senderId: changes.lastMessage?.senderId ?? null,
+        id: changes.lastMessageId ?? lm?.id ?? null,
+        content: lm?.content ?? "",
+        createdAt: lm?.createdAt ?? null,
+        senderId: lm?.senderId ?? null,
       });
     }
 

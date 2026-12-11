@@ -1,6 +1,6 @@
 import { formatDateToString } from "../../Services/formatDate";
 import { AuthContext } from "../../Context/authProvider";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import "../Styles.css";
 import { ContactsContext } from "../../Context/contactsProvider";
 
@@ -19,11 +19,10 @@ export default function ChatTitle({ chatData, presenceData }) {
   const lastSeen = formatDateToString(presence?.lastSeenAt);
   const isOnline = presence?.isOnline;
 
-  const isContact = contacts?.some((c) => c.userId === otherUser?.id);
+  const isContact = contacts?.some((c) => c.contactId === otherUser?.id);
+  const contact = contacts.find((c) => c.contactId === otherUser?.id);
 
-  const displayTitle = isContact
-    ? contacts.find((c) => c.userId === otherUser?.id)?.displayName
-    : otherUser?.phone;
+  const displayTitle = isContact ? contact?.alias : otherUser?.phone;
 
   return (
     <div className="chat-title">

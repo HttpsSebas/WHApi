@@ -11,7 +11,7 @@ export default function Message({ message, chatId }) {
     (c) => Number(c.contactId) === Number(message.senderId),
   );
 
-  const alias = contact?.alias ?? message.sender?.name ?? "";
+  const displaySenderInfo = contact?.alias ?? message.sender?.phone ?? "";
   const messageDate = new Date(message.createdAt)
     .toLocaleString()
     .split(",")[1];
@@ -34,7 +34,7 @@ export default function Message({ message, chatId }) {
     >
       <div className="message-header">
         <p className="message-sender">
-          {message.senderId === user.id ? "You" : alias.split(/\s+/)[0]}
+          {message.senderId === user.id ? "You" : displaySenderInfo.split(/\s+/)[0]}
         </p>
       </div>
       <p className="message-content">{message.content}</p>

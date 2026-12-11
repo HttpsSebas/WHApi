@@ -18,7 +18,6 @@ const chatSchema = z
       }
 
       if (data.participantIds.length < 2) {
-        console.log("ES MENOR A 2");
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["participantIds"],

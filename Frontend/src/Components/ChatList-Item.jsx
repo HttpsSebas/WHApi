@@ -26,11 +26,15 @@ export default function ChatItem({ chat }) {
         ? contact?.alias
         : participantUser?.phone || participantUser?.displayName;
 
+  const lastMessageContent = chat?.lastMessage?.content;
+
+  console.log("lastMessage", lastMessageContent);
+
   return (
     <>
       <div className="chat-info">
         <Link to={`/chats/${chat?.id}`}>{chatName ?? "Unknown Chat"}</Link>
-        <p>{chat?.lastMessage?.content ?? "No messages yet"}</p>
+        <p>{lastMessageContent ?? "No messages yet"}</p>
       </div>
       <div className="unreadMessagesCount">
         {currentParticipantUnreadCount ?? 0}
